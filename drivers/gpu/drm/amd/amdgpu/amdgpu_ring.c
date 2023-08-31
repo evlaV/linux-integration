@@ -175,7 +175,7 @@ void amdgpu_ring_commit(struct amdgpu_ring *ring)
 	/* We pad to match fetch size */
 	amdgpu_ring_pad_to_align(ring);
 
-	mb();
+	smp_wmb();
 	amdgpu_ring_set_wptr(ring);
 
 	if (ring->funcs->end_use)
