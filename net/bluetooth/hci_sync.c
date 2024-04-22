@@ -3228,6 +3228,7 @@ static u8 hci_update_accept_list_sync(struct hci_dev *hdev)
 	u8 num_entries = 0;
 	bool pend_conn, pend_report;
 	bool resolve = true;
+	struct hci_conn_params *conn_params;
 	u8 filter_policy;
 	size_t i, n;
 	int err;
@@ -3328,6 +3329,15 @@ static u8 hci_update_accept_list_sync(struct hci_dev *hdev)
 		 * remove it from the acceptlist.
 		 */
 		if (!pend_conn && !pend_report) {
+			hci_le_del_accept_list_sync(hdev, &params[i].addr,
+						    params[i].addr_type);
+			continue;
+		}
+
+		/* During suspend, only wakeable devices can be in acceptlist */
+		conn_params = hci_conn_params_lookup(hdev,&params[i].addr,params[i].addr_type);
+		if (conn_params && hdev->suspended &&
+		    !(conn_params->flags & HCI_CONN_FLAG_REMOTE_WAKEUP)) {
 			hci_le_del_accept_list_sync(hdev, &params[i].addr,
 						    params[i].addr_type);
 			continue;
