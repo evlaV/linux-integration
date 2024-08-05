@@ -1465,7 +1465,8 @@ int amdgpu_vm_bo_sync_mapping(struct amdgpu_vm_update_ctx *ctx,
 		 * except for PRT maps (bo == NULL), where nothing needs to sync.
 		 */
 		r = amdgpu_sync_resv(ctx->adev, &ctx->sync, bo->tbo.base.resv,
-				     AMDGPU_SYNC_EXPLICIT, ctx->vm);
+				     DMA_RESV_USAGE_READ, AMDGPU_SYNC_EXPLICIT,
+				     ctx->vm);
 		if (r)
 			return r;
 	}
@@ -2026,6 +2027,7 @@ int amdgpu_vm_update_ctx_ensure_unmap_synced(struct amdgpu_vm_update_ctx *ctx)
 	 */
 	r = amdgpu_sync_resv(ctx->adev, &ctx->sync,
 			     ctx->vm->root.bo->tbo.base.resv,
+			     DMA_RESV_USAGE_READ,
 			     ctx->explicit_sync_unmap ? AMDGPU_SYNC_EXPLICIT :
 							AMDGPU_SYNC_EQ_OWNER,
 			     ctx->vm);
