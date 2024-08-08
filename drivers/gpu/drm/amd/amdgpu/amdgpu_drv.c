@@ -130,9 +130,10 @@
  * - 3.65.0 - Add userq syncobj timeline signaling support
  * - 3.66.0 - Allow jpeg type 4 packets and VCE SEI command
  * - 3.67.0 - Add AMDGPU_GEM_VA2 ioctl
+ * - 3.68.0 - Support AMDGPU_CS_NO_IMPLICIT_SYNC.
  */
 #define KMS_DRIVER_MAJOR	3
-#define KMS_DRIVER_MINOR	67
+#define KMS_DRIVER_MINOR	68
 #define KMS_DRIVER_PATCHLEVEL	0
 
 /*
