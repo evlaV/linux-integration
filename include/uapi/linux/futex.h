@@ -180,6 +180,20 @@ struct robust_list_head {
 };
 
 /*
+ * 32-bit version of robust_list user structures. Useful for 64-bit applications
+ * that need to handle 32-bit pointers.
+ */
+struct robust_list32 {
+	__u32 next;
+};
+
+struct robust_list_head32 {
+	struct robust_list32	list;
+	__s32			futex_offset;
+	__u32			list_op_pending;
+};
+
+/*
  * Are there any waiters for this robust futex:
  */
 #define FUTEX_WAITERS		0x80000000
