@@ -21,7 +21,7 @@ struct robust_list_head;
  */
 struct futex_sched_data {
 	struct robust_list_head __user		*robust_list;
-#ifdef CONFIG_COMPAT
+#ifdef CONFIG_64BIT
 	struct robust_list_head32 __user *robust_list32;
 #endif
 	struct list_head			pi_state_list;

@@ -1230,7 +1230,7 @@ static bool robust_list_clear_pending(unsigned long __user *pop)
 	return false;
 }
 
-#ifdef CONFIG_COMPAT
+#ifdef CONFIG_64BIT
 static void __user *futex_uaddr(struct robust_list __user *entry,
 				s32 futex_offset)
 {
@@ -1341,6 +1341,8 @@ static bool robust_list_clear_pending32(u32 __user *pop)
 	return false;
 }
 #else
+static void exit_robust_list32(struct task_struct *curr,
+			       struct robust_list_head32 __user *head) {}
 static bool robust_list_clear_pending32(u32 __user *pop_addr) { return false; }
 #endif
 
@@ -1472,7 +1474,7 @@ static void futex_cleanup(struct task_struct *tsk)
 		tsk->futex.robust_list = NULL;
 	}
 
-#ifdef CONFIG_COMPAT
+#ifdef CONFIG_64BIT
 	if (unlikely(tsk->futex.robust_list32)) {
 		exit_robust_list32(tsk);
 		tsk->futex.robust_list32 = NULL;
