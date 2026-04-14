@@ -546,7 +546,7 @@ static int amdgpu_vm_pt_alloc(struct amdgpu_vm_update_params *p,
 	 * freeing them up in the wrong order.
 	 */
 	pt_bo->parent = amdgpu_bo_ref(cursor->parent->bo);
-	amdgpu_vm_bo_base_init(entry, p->vm, pt_bo);
+	amdgpu_vm_bo_base_init(p->adev, entry, p->vm, pt_bo);
 	r = amdgpu_vm_pt_clear(p->adev, p->vm, pt, p->immediate);
 	if (r)
 		goto error_unpin;
