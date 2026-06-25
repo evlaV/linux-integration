@@ -3076,7 +3076,7 @@ static void amdgpu_ualink_invalidate_import_mappings(struct amdgpu_bo *bo)
 		}
 	}
 
-	amdgpu_vm_bo_move(bo, NULL, false);
+	amdgpu_vm_bo_move(bo, NULL, false, false);
 
 	r = ttm_bo_validate(&bo->tbo, &placement, &ctx);
 	if (r) {
