@@ -327,6 +327,11 @@ static void amdgpu_vm_bo_reset_state_machine(struct amdgpu_vm *vm)
 		amdgpu_vm_bo_needs_update(vm_bo);
 	list_for_each_entry(vm_bo, &vm->always_valid.needs_update, vm_status)
 		vm_bo->moved = true;
+	list_for_each_entry_safe(vm_bo, tmp, &vm->always_valid.soft_evicted,
+				 vm_status) {
+		vm_bo->moved = true;
+		amdgpu_vm_bo_needs_update(vm_bo);
+	}
 
 	spin_lock(&vm->individual_lock);
 	list_for_each_entry_safe(vm_bo, tmp, &vm->individual.idle, vm_status)
