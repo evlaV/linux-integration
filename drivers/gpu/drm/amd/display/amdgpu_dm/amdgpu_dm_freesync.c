@@ -301,7 +301,6 @@ void amdgpu_dm_update_freesync_state_on_stream(
 
 	new_stream->vrr_infopacket = vrr_infopacket;
 	new_stream->vtem_infopacket = vtem_infopacket;
-	new_stream->allow_freesync = mod_freesync_get_freesync_enabled(&vrr_params);
 
 	/*
 	 * HDMI ALLM: when Gaming-VRR is active (VRR_EN=1) and the sink
