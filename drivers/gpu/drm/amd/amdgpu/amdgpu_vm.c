@@ -2897,7 +2897,7 @@ int amdgpu_vm_make_npa(struct amdgpu_device *adev, struct amdgpu_vm *vm)
 			goto error_unlock;
 	}
 
-	r = amdgpu_bo_pin(vm->root.bo, AMDGPU_GEM_DOMAIN_VRAM);
+	r = amdgpu_bo_pin(vm->root.bo, &exec, AMDGPU_GEM_DOMAIN_VRAM);
 	if (r)
 		goto error_unlock;
 

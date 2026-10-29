@@ -496,7 +496,7 @@ int amdgpu_vm_pt_create(struct amdgpu_device *adev, struct amdgpu_vm *vm,
 	if (vm->root.bo && vm->is_npa) {
 		struct amdgpu_bo *pt_bo = &(*vmbo)->bo;
 
-		r = amdgpu_bo_pin(pt_bo, AMDGPU_GEM_DOMAIN_VRAM);
+		r = amdgpu_bo_pin(pt_bo, NULL, AMDGPU_GEM_DOMAIN_VRAM);
 		if (r) {
 			amdgpu_bo_unref(&pt_bo);
 			return r;

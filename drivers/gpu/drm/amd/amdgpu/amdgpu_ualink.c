@@ -3515,7 +3515,7 @@ static void amdgpu_ualink_process_npa_req_msg(struct amdgpu_device *adev,
 		fail_reason = AMDGPU_UALINK_NPA_FAIL_ERROR;
 		goto bo_reserve_fail;
 	}
-	r = amdgpu_bo_pin(bo, AMDGPU_GEM_DOMAIN_VRAM);
+	r = amdgpu_bo_pin(bo, NULL, AMDGPU_GEM_DOMAIN_VRAM);
 	amdgpu_bo_unreserve(bo);
 	if (r) {
 		dev_warn(adev->dev,
