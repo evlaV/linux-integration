@@ -62,6 +62,9 @@ fi
 infile="$1"
 outfile="$2"
 
+# regex for matching abis in the syscall table
+entry_re="^[0-9A-Fa-fXx]+[[:space:]]+(${abis:-[^[:space:]]+})[[:space:]]+"
+
 nxt=0
 
 # gen_tbl(infile, offset_nr)
@@ -70,7 +73,7 @@ gen_tbl() {
 	tmpfile=$(mktemp)
 	offset_nr=$2
 
-	grep -E "^[0-9A-Fa-fXx]+[[:space:]]+$abis" "$input" > $tmpfile
+	grep -E "$entry_re" "$input" >"$tmpfile" || [ $? -eq 1 ]
 	while read nr abi name native compat noreturn; do
 
                 if [ -n "$offset_nr" ]; then

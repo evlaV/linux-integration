@@ -77,6 +77,9 @@ fi
 infile="$1"
 outfile="$2"
 
+# regex for matching abis in the syscall table
+entry_re="^[0-9A-Fa-fXx]+[[:space:]]+(${abis:-[^[:space:]]+})[[:space:]]+"
+
 guard=_UAPI_ASM_$(basename "$outfile" |
 	sed -e 'y/abcdefghijklmnopqrstuvwxyz/ABCDEFGHIJKLMNOPQRSTUVWXYZ/' \
 	-e 's/[^A-Z0-9_]/_/g' -e 's/__/_/g')
@@ -109,7 +112,7 @@ gen_hdr() {
 	tmpfile=$(mktemp)
 	offset_nr=$2
 
-	grep -E "^[0-9A-Fa-fXx]+[[:space:]]+$abis" "$input" > $tmpfile
+	grep -E "$entry_re" "$input" >"$tmpfile" || [ $? -eq 1 ]
 	while read nr abi name native compat; do
 
 		if [ -n "$offset_nr" ]; then
