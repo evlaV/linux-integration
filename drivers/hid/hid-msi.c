@@ -372,6 +372,7 @@ struct claw_drvdata {
 	bool rgb_registered;
 	u8 rgb_frame_count;
 	bool rgb_enabled;
+	bool rgb_dirty; /* State held by the driver that the MCU has not taken */
 	u8 rgb_speed;
 	u16 rgb_addr;
 };
@@ -1292,6 +1293,12 @@ static int claw_write_rgb_state(struct claw_drvdata *drvdata)
 	scoped_guard(spinlock_irqsave, &drvdata->frame_lock) {
 		report.speed = drvdata->rgb_speed;
 		report.brightness = drvdata->led_mc.led_cdev.brightness;
+		/* Consume at composition, the pattern used by
+		 * dualsense_output_worker. An update queued during the
+		 * transfer re-dirties the state and is applied by the next
+		 * run. Pairs with smp_store_release from claw_rgb_schedule.
+		 */
+		smp_store_release(&drvdata->rgb_dirty, false);
 	}
 
 	guard(mutex)(&drvdata->rom_mutex);
@@ -1310,7 +1317,7 @@ static int claw_write_rgb_state(struct claw_drvdata *drvdata)
 		ret = claw_hw_output_report(drvdata->hdev, CLAW_COMMAND_TYPE_WRITE_PROFILE_DATA,
 					    (u8 *)&report, sizeof(report), 25);
 		if (ret)
-			return ret;
+			goto redo_dirty;
 
 		/* Increment the write addr by the offset for the next frame */
 		write_addr += CLAW_RGB_FRAME_OFFSET;
@@ -1322,6 +1329,15 @@ static int claw_write_rgb_state(struct claw_drvdata *drvdata)
 	 * for ACK that ill never come.
 	 */
 	ret = claw_hw_output_report(drvdata->hdev, CLAW_COMMAND_TYPE_SYNC_TO_ROM, NULL, 0, 0);
+
+redo_dirty:
+	if (ret) {
+		/* The snapshot did not reach the MCU in full, so the state
+		 * consumed at composition goes back to pending for a later
+		 * replay.
+		 */
+		smp_store_release(&drvdata->rgb_dirty, true);
+	}
 
 	return ret;
 }
@@ -1502,9 +1518,23 @@ static void claw_rgb_queue_fn(struct work_struct *work)
 	}
 
 	ret = claw_apply_rgb_state(drvdata);
-	/* -EBUSY means the device is suspended and the update is not applied */
+	/* -EBUSY means the device is suspended. The state stays dirty
+	 * until an update lands after the MCU is ready again.
+	 */
 	if (ret && ret != -EBUSY)
 		dev_err(&drvdata->hdev->dev, "Failed to apply RGB state: %d\n", ret);
+}
+
+/* Queue an RGB update. Safe from any context, including IRQ handlers. */
+static void claw_rgb_schedule(struct claw_drvdata *drvdata)
+{
+	/* Mark the state pending before arming the work, so that a deferred or
+	 * cancelled apply is still replayed later. Pairs with smp_load_acquire
+	 * from cfg_resume_fn and cfg_setup_fn in system_wq context.
+	 */
+	smp_store_release(&drvdata->rgb_dirty, true);
+
+	mod_delayed_work(system_wq, &drvdata->rgb_queue, msecs_to_jiffies(50));
 }
 
 static ssize_t effect_store(struct device *dev,
@@ -1529,7 +1559,7 @@ static ssize_t effect_store(struct device *dev,
 	scoped_guard(spinlock_irqsave, &drvdata->profile_lock)
 		drvdata->rgb_effect = ret;
 
-	mod_delayed_work(system_wq, &drvdata->rgb_queue, msecs_to_jiffies(50));
+	claw_rgb_schedule(drvdata);
 
 	return count;
 }
@@ -1593,7 +1623,7 @@ static ssize_t enabled_store(struct device *dev,
 	scoped_guard(spinlock_irqsave, &drvdata->profile_lock)
 		drvdata->rgb_enabled = val;
 
-	mod_delayed_work(system_wq, &drvdata->rgb_queue, msecs_to_jiffies(50));
+	claw_rgb_schedule(drvdata);
 
 	return count;
 }
@@ -1650,7 +1680,7 @@ static ssize_t speed_store(struct device *dev, struct device_attribute *attr,
 	scoped_guard(spinlock_irqsave, &drvdata->frame_lock)
 		drvdata->rgb_speed = speed;
 
-	mod_delayed_work(system_wq, &drvdata->rgb_queue, msecs_to_jiffies(50));
+	claw_rgb_schedule(drvdata);
 
 	return count;
 }
@@ -1695,7 +1725,7 @@ static void claw_led_brightness_set(struct led_classdev *led_cdev,
 			return;
 	}
 
-	mod_delayed_work(system_wq, &drvdata->rgb_queue, msecs_to_jiffies(50));
+	claw_rgb_schedule(drvdata);
 }
 
 static struct attribute *claw_rgb_attrs[] = {
@@ -1732,6 +1762,7 @@ static void cfg_setup_fn(struct work_struct *work)
 	struct delayed_work *dwork = container_of(work, struct delayed_work, work);
 	struct claw_drvdata *drvdata = container_of(dwork, struct claw_drvdata, cfg_setup);
 	bool gamepad_ready = false, rgb_ready = false, gp_registered, rgb_registered;
+	bool dirty;
 	int ret;
 
 	ret = claw_hw_output_report(drvdata->hdev, CLAW_COMMAND_TYPE_READ_GAMEPAD_MODE,
@@ -1744,6 +1775,18 @@ static void cfg_setup_fn(struct work_struct *work)
 	gamepad_ready = true;
 
 prep_rgb:
+	/* Host wins here. The driver holds state the MCU has not taken, and
+	 * a read-back lands in the same fields the deferred update is
+	 * composed from. Keep the cached config and let the replay at the
+	 * end of this function push it to the MCU instead. Pairs with
+	 * smp_store_release from claw_rgb_schedule.
+	 */
+	dirty = smp_load_acquire(&drvdata->rgb_dirty);
+	if (dirty) {
+		rgb_ready = true;
+		goto try_gamepad;
+	}
+
 	ret = claw_read_rgb_config(drvdata->hdev);
 	if (ret) {
 		dev_err(&drvdata->hdev->dev,
@@ -1815,13 +1858,25 @@ update_kobjects:
 		kobject_uevent(&drvdata->hdev->dev.kobj, KOBJ_CHANGE);
 	if (rgb_registered)
 		kobject_uevent(&drvdata->led_mc.led_cdev.dev->kobj, KOBJ_CHANGE);
+
+	/* The read above was skipped while the driver held dirty state, so it
+	 * can only run when its result is safe to build on. A failed read
+	 * leaves the MCU's contents unknown and the replay waits for the next
+	 * resume.
+	 */
+	if (rgb_ready) {
+		/* Pairs with smp_store_release from claw_rgb_schedule */
+		dirty = smp_load_acquire(&drvdata->rgb_dirty);
+		if (dirty)
+			claw_rgb_schedule(drvdata);
+	}
 }
 
 static void cfg_resume_fn(struct work_struct *work)
 {
 	struct delayed_work *dwork = container_of(work, struct delayed_work, work);
 	struct claw_drvdata *drvdata = container_of(dwork, struct claw_drvdata, cfg_resume);
-	bool gp_registered, rgb_registered, resync;
+	bool gp_registered, rgb_registered, resync, rgb_dirty;
 
 	/* The MCU has had time to become ready, so re-open the command path */
 	scoped_guard(mutex, &drvdata->rom_mutex)
@@ -1831,6 +1886,11 @@ static void cfg_resume_fn(struct work_struct *work)
 	/* Pairs with smp_store_release from claw_resume in process context */
 	resync = smp_load_acquire(&drvdata->resync);
 
+	/* RGB state the MCU has not taken. Pairs with smp_store_release from
+	 * claw_rgb_schedule.
+	 */
+	rgb_dirty = smp_load_acquire(&drvdata->rgb_dirty);
+
 	scoped_guard(spinlock_irqsave, &drvdata->registration_lock) {
 		/* Pairs with smp_store_release from cfg_setup_fn in system_wq context */
 		gp_registered = smp_load_acquire(&drvdata->gp_registered);
@@ -1839,10 +1899,13 @@ static void cfg_resume_fn(struct work_struct *work)
 	}
 
 	/* A bus reset re-initialises the MCU, so its state is re-read rather
-	 * than assumed to have survived.
+	 * than assumed to have survived. Deferred RGB state is replayed by
+	 * cfg_setup_fn once that read completes.
 	 */
 	if (resync || !gp_registered || !rgb_registered)
 		schedule_delayed_work(&drvdata->cfg_setup, msecs_to_jiffies(500));
+	else if (rgb_dirty)
+		claw_rgb_schedule(drvdata);
 }
 
 static void claw_features_supported(struct claw_drvdata *drvdata)
