@@ -3093,7 +3093,7 @@ static void amdgpu_ualink_invalidate_import_mappings(struct amdgpu_bo *bo)
 		 * reserved by amdgpu_vm_lock_pd() above (it reserves 2 +
 		 * num_fences on the same VM root PD dma_resv).
 		 */
-		r = amdgpu_vm_clear_freed(adev, vm, NULL);
+		r = amdgpu_vm_delayed_free(adev, vm, NULL);
 		if (!r)
 			r = amdgpu_vm_handle_moved(adev, vm, &exec.ticket);
 
