@@ -70,7 +70,8 @@ beauty_ioctl_outdir := $(beauty_outdir)/ioctl
 syscall_array := $(beauty_outdir)/syscalltbl.c
 syscall_tbl := $(srctree)/tools/perf/trace/beauty/syscalltbl.sh
 syscall_tbl_data := $(srctree)/tools/scripts/syscall.tbl \
-	$(wildcard $(srctree)/tools/perf/arch/*/entry/syscalls/syscall*.tbl)
+	$(wildcard $(srctree)/tools/perf/arch/*/entry/syscalls/syscall*.tbl) \
+	$(srctree)/tools/scripts/syscall_common.tbl
 
 $(syscall_array): $(syscall_tbl) $(syscall_tbl_data)
 	$(call rule_mkdir)
