@@ -41,7 +41,7 @@
 static struct amd_gpio *pinctrl_dev;
 #endif
 
-#define FREMONT_GPP6_PIN 18
+#define FREMONT_PWR_BTN_PIN 0
 
 static int amd_gpio_get_direction(struct gpio_chip *gc, unsigned offset)
 {
@@ -915,8 +915,8 @@ static void amd_gpio_irq_init(struct amd_gpio *gpio_dev)
 		raw_spin_lock_irqsave(&gpio_dev->lock, flags);
 
 		pin_reg = readl(gpio_dev->base + pin * 4);
-		if (fremont && pin == FREMONT_GPP6_PIN)
-			pin_reg &= ~(mask | BIT(WAKE_CNTRL_OFF_S4));
+		if (fremont && pin == FREMONT_PWR_BTN_PIN)
+			pin_reg &= ~(mask & ~BIT(WAKE_CNTRL_OFF_S4));
 		else
 			pin_reg &= ~mask;
 		writel(pin_reg, gpio_dev->base + pin * 4);
