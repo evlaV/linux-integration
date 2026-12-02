@@ -1226,7 +1226,8 @@ static void exit_robust_list(struct task_struct *curr,
 
 static bool robust_list_clear_pending(unsigned long __user *pop)
 {
-	struct robust_list_head __user *head = current->futex.robust_list;
+	uintptr_t *rl = current->futex.robust_lists;
+	unsigned int i;
 
 	if (!put_user(0UL, pop))
 		return true;
@@ -1240,8 +1241,24 @@ static bool robust_list_clear_pending(unsigned long __user *pop)
 	 * task exits.  Better a few stale futexes than corrupted memory. But
 	 * that's mostly an academic exercise.
 	 */
-	if (pop == (unsigned long __user *)&head->list_op_pending)
-		current->futex.robust_list = NULL;
+	if (!rl)
+		return false;
+
+	for (i = 0; i < FUTEX_ROBUST_LIST2_MAX_IDX; i++) {
+		struct robust_list_head __user *head;
+
+		if (!rl[i] || rl[i] & FUTEX_ROBUST_LIST2_ENTRY_32BIT)
+			continue;
+
+		head = (struct robust_list_head __user *)
+		       (rl[i] & FUTEX_ROBUST_LIST2_ENTRY_MASK);
+
+		if (pop == (unsigned long __user *)&head->list_op_pending) {
+			WRITE_ONCE(rl[i], (uintptr_t) NULL);
+			break;
+		}
+	}
+
 	return false;
 }
 
@@ -1345,14 +1362,31 @@ static void exit_robust_list32(struct task_struct *curr,
 
 static bool robust_list_clear_pending32(u32 __user *pop)
 {
-	struct robust_list_head32 __user *head = current->futex.robust_list32;
+	uintptr_t *rl = current->futex.robust_lists;
+	unsigned int i;
 
 	if (!put_user(0U, pop))
 		return true;
 
 	/* See comment in robust_list_clear_pending(). */
-	if (pop == &head->list_op_pending)
-		current->futex.robust_list32 = NULL;
+	if (!rl)
+		return false;
+
+	for (i = 0; i < FUTEX_ROBUST_LIST2_MAX_IDX; i++) {
+		struct robust_list_head32 __user *head;
+
+		if (!rl[i] || !(rl[i] & FUTEX_ROBUST_LIST2_ENTRY_32BIT))
+			continue;
+
+		head = (struct robust_list_head32 __user *)
+		       (rl[i] & FUTEX_ROBUST_LIST2_ENTRY_MASK);
+
+		if (pop == (unsigned __user *)&head->list_op_pending) {
+			WRITE_ONCE(rl[i], (uintptr_t) NULL);
+			break;
+		}
+	}
+
 	return false;
 }
 #else
@@ -1488,7 +1522,7 @@ static void exit_robust_lists(struct task_struct *tsk)
 	if (!rl)
 		return;
 
-	tsk->futex.robust_lists = NULL;
+	RCU_INIT_POINTER(tsk->futex.robust_lists, NULL);
 
 	for (idx = 0; idx < FUTEX_ROBUST_LIST2_MAX_IDX; idx++) {
 		uintptr_t entry = rl[idx] & FUTEX_ROBUST_LIST2_ENTRY_MASK;
@@ -1509,25 +1543,13 @@ static void exit_robust_lists(struct task_struct *tsk)
 		}
 	}
 
-	kfree(rl);
+	kvfree_rcu_mightsleep(rl);
 }
 
 static void futex_cleanup(struct task_struct *tsk)
 {
 	if (unlikely(tsk->futex.robust_lists))
 		exit_robust_lists(tsk);
-
-	if (unlikely(tsk->futex.robust_list)) {
-		exit_robust_list(tsk, tsk->futex.robust_list);
-		tsk->futex.robust_list = NULL;
-	}
-
-#ifdef CONFIG_64BIT
-	if (unlikely(tsk->futex.robust_list32)) {
-		exit_robust_list32(tsk, tsk->futex.robust_list32);
-		tsk->futex.robust_list32 = NULL;
-	}
-#endif
 
 	if (unlikely(!list_empty(&tsk->futex.pi_state_list)))
 		exit_pi_state_list(tsk);

@@ -27,21 +27,38 @@
  */
 SYSCALL_DEFINE2(set_robust_list, struct robust_list_head __user *, head, size_t, len)
 {
+	uintptr_t *rl = futex_get_robust_lists();
+
 	/* The kernel knows only one size for now. */
 	if (unlikely(len != sizeof(*head)))
 		return -EINVAL;
 
-	current->futex.robust_list = head;
+	if (!rl)
+		return -ENOMEM;
+
+	rl[FUTEX_ROBUST_LIST2_NATIVE_IDX] = (uintptr_t)head;
 	return 0;
 }
 
 static inline void __user *futex_task_robust_list(struct task_struct *p, bool compat)
 {
+	uintptr_t *rl, head = 0;
+	unsigned int idx = FUTEX_ROBUST_LIST2_NATIVE_IDX;
+
 #ifdef CONFIG_COMPAT
 	if (compat)
-		return p->futex.robust_list32;
+		idx = FUTEX_ROBUST_LIST2_COMPAT_IDX;
 #endif
-	return p->futex.robust_list;
+
+	scoped_guard(rcu) {
+		rl = rcu_dereference(p->futex.robust_lists);
+		if (!rl)
+			return NULL;
+
+		head = READ_ONCE(rl[idx]);
+	}
+
+	return (void __user *)((uintptr_t) head & FUTEX_ROBUST_LIST2_ENTRY_MASK);
 }
 
 static void __user *futex_get_robust_list_common(int pid, bool compat)
@@ -481,11 +498,15 @@ SYSCALL_DEFINE4(futex_requeue,
 COMPAT_SYSCALL_DEFINE2(set_robust_list, struct robust_list_head32 __user *, head,
 		       compat_size_t, len)
 {
+	uintptr_t *rl = futex_get_robust_lists();
+
 	if (unlikely(len != sizeof(*head)))
 		return -EINVAL;
 
-	current->futex.robust_list32 = head;
+	if (!rl)
+		return -ENOMEM;
 
+	rl[FUTEX_ROBUST_LIST2_COMPAT_IDX] = (uintptr_t)head | FUTEX_ROBUST_LIST2_ENTRY_32BIT;
 	return 0;
 }
 
