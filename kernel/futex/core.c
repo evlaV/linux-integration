@@ -1482,8 +1482,59 @@ void __futex_fixup_robust_unlock(struct pt_regs *regs, struct futex_unlock_cs_ra
 }
 #endif /* CONFIG_FUTEX_ROBUST_UNLOCK */
 
+static bool robust_list_entry_is_compat(unsigned int idx, uintptr_t entry)
+{
+	switch (idx) {
+	case FUTEX_ROBUST_LIST2_NATIVE_IDX:
+		return false;
+	case FUTEX_ROBUST_LIST2_COMPAT_IDX:
+		return true;
+	default:
+		return !!(entry & FUTEX_ROBUST_LIST2_ENTRY_32BIT);
+	}
+}
+
+static void exit_robust_lists(struct task_struct *tsk)
+{
+	uintptr_t *rl = READ_ONCE(tsk->futex.robust_lists);
+	unsigned int idx;
+
+	if (!rl)
+		return;
+
+	RCU_INIT_POINTER(tsk->futex.robust_lists, NULL);
+
+	for (idx = 0; idx < FUTEX_ROBUST_LIST2_MAX_IDX; idx++) {
+		bool compat = robust_list_entry_is_compat(idx, rl[idx]);
+		uintptr_t entry = READ_ONCE(rl[idx]);
+
+		if (idx > FUTEX_ROBUST_LIST2_COMPAT_IDX)
+			entry &= FUTEX_ROBUST_LIST2_ENTRY_MASK;
+
+		if (!entry)
+			continue;
+
+		if (IS_ENABLED(CONFIG_64BIT) && compat) {
+			struct robust_list_head32 __user *head;
+
+			head = (__force struct robust_list_head32 __user *)entry;
+			exit_robust_list32(tsk, head);
+		} else {
+			struct robust_list_head __user *head;
+
+			head = (__force struct robust_list_head __user *)entry;
+			exit_robust_list(tsk, head);
+		}
+	}
+
+	kvfree_rcu_mightsleep(rl);
+}
+
 static void futex_cleanup(struct task_struct *tsk)
 {
+	if (unlikely(tsk->futex.robust_lists))
+		exit_robust_lists(tsk);
+
 	if (unlikely(tsk->futex.robust_list)) {
 		exit_robust_list(tsk, tsk->futex.robust_list);
 		tsk->futex.robust_list = NULL;
