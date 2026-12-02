@@ -1124,6 +1124,21 @@ retry:
 	return 0;
 }
 
+uintptr_t *futex_get_robust_lists(void)
+{
+	uintptr_t *rl = current->futex.robust_lists;
+
+	if (rl)
+		return rl;
+
+	rl = kcalloc(FUTEX_ROBUST_LIST2_MAX_IDX, sizeof(*rl), GFP_KERNEL);
+	if (!rl)
+		return NULL;
+
+	rcu_assign_pointer(current->futex.robust_lists, rl);
+	return rl;
+}
+
 /*
  * Fetch a robust-list pointer. Bit 0 signals PI futexes:
  */
