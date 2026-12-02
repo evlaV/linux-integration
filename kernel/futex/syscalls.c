@@ -122,6 +122,42 @@ SYSCALL_DEFINE3(get_robust_list, int, pid,
 	return put_user(head, head_ptr);
 }
 
+SYSCALL_DEFINE3(set_robust_list2, struct robust_list_head __user *, head,
+		unsigned int, index, unsigned int, flags)
+{
+	size_t align =  __alignof__(*head), head_size = sizeof(*head);
+	bool new = false, compat = in_compat_syscall();
+
+	if (flags & ~FUTEX_ROBUST_LIST2_FLAGS)
+		return -EINVAL;
+
+	if (flags & FUTEX_ROBUST_LIST2_FLAG_NEW_ENTRY) {
+		if (index || !head)
+			return -EINVAL;
+		new = true;
+	}
+
+	if (flags & FUTEX_ROBUST_LIST2_FLAG_32BIT_ENTRY) {
+		if (!IS_ENABLED(CONFIG_64BIT) || compat)
+			return -EINVAL;
+
+		compat = true;
+	}
+
+	if (compat) {
+		align = __alignof__(struct robust_list_head32);
+		head_size = sizeof(struct robust_list_head32);
+	}
+
+	if (!IS_ALIGNED((uintptr_t)head, align))
+		return -EINVAL;
+
+	if (head && unlikely(!access_ok(head, head_size)))
+		return -EFAULT;
+
+	return futex_robust_list_install((uintptr_t) head, index, new, compat);
+}
+
 long do_futex(u32 __user *uaddr, int op, u32 val, ktime_t *timeout,
 		u32 __user *uaddr2, u32 val2, u32 val3)
 {
