@@ -338,6 +338,19 @@ ftrace_enabled, stack_tracer_enabled
 
 See Documentation/trace/ftrace.rst.
 
+futex/robust_list2_elements_per_list
+====================================
+
+The maximum number of elements that a single robust list can contain.
+
+This file is read-only. The default value is 2048 (``ROBUST_LIST_LIMIT``).
+
+futex/robust_list2_list_limit
+=============================
+
+The maximum number of robust lists that can be registered per task.
+
+This file is read-only. The default value is 8 (``FUTEX_ROBUST_LIST2_PER_USER``).
 
 hardlockup_all_cpu_backtrace
 ============================
