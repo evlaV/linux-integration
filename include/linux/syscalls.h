@@ -584,6 +584,8 @@ asmlinkage long sys_get_robust_list(int pid,
 asmlinkage long sys_set_robust_list(struct robust_list_head __user *head,
 				    size_t len);
 
+asmlinkage long sys_get_robust_list2(int pid, void __user * __user *head_ptr,
+				     unsigned int index, unsigned int flags);
 asmlinkage long sys_set_robust_list2(struct robust_list_head __user *head,
 				     unsigned int index, unsigned int flags);
 
