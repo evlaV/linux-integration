@@ -1429,7 +1429,7 @@ static void hdmi_audio_infoframe_log(const char *level,
 			frame->downmix_inhibit ? "Yes" : "No");
 }
 
-static void hdmi_drm_infoframe_log(const char *level,
+void hdmi_drm_infoframe_log(const char *level,
 				   struct device *dev,
 				   const struct hdmi_drm_infoframe *frame)
 {
@@ -1456,6 +1456,7 @@ static void hdmi_drm_infoframe_log(const char *level,
 	hdmi_log("max_cll: %d\n", frame->max_cll);
 	hdmi_log("max_fall: %d\n", frame->max_fall);
 }
+EXPORT_SYMBOL(hdmi_drm_infoframe_log);
 
 static const char *
 hdmi_3d_structure_get_name(enum hdmi_3d_structure s3d_struct)

@@ -851,6 +851,40 @@ static int drm_atomic_set_writeback_fb_for_connector(
 	return 0;
 }
 
+static void dump_hdr_output_metadata(struct drm_property_blob *hdr_output_metadata_blob)
+{
+	if (!hdr_output_metadata_blob)
+		return;
+
+	struct hdr_output_metadata *hdr_metadata;
+	hdr_metadata = hdr_output_metadata_blob->data;
+	if (!hdr_metadata)
+		return;
+
+	struct hdr_metadata_infoframe *infoframe = &hdr_metadata->hdmi_metadata_type1;
+	pr_info("%s:\n"
+		"  eotf=%u metadata_type=%u\n"
+		"  display_primaries[0]=(%u, %u)\n"
+		"  display_primaries[1]=(%u, %u)\n"
+		"  display_primaries[2]=(%u, %u)\n"
+		"  white_point=(%u, %u)\n"
+		"  max_display_mastering_luminance=%u\n"
+		"  min_display_mastering_luminance=%u\n"
+		"  max_cll=%u max_fall=%u\n",
+		__func__,
+		infoframe->eotf, infoframe->metadata_type,
+		infoframe->display_primaries[0].x,
+		infoframe->display_primaries[0].y,
+		infoframe->display_primaries[1].x,
+		infoframe->display_primaries[1].y,
+		infoframe->display_primaries[2].x,
+		infoframe->display_primaries[2].y, infoframe->white_point.x,
+		infoframe->white_point.y,
+		infoframe->max_display_mastering_luminance,
+		infoframe->min_display_mastering_luminance, infoframe->max_cll,
+		infoframe->max_fall);
+}
+
 static int drm_atomic_connector_set_property(struct drm_connector *connector,
 		struct drm_connector_state *state, struct drm_file *file_priv,
 		struct drm_property *property, uint64_t val)
@@ -922,11 +956,20 @@ static int drm_atomic_connector_set_property(struct drm_connector *connector,
 		if (state->link_status != DRM_LINK_STATUS_GOOD)
 			state->link_status = val;
 	} else if (property == config->hdr_output_metadata_property) {
+		pr_info("nfrap: [%s:%d:%d] %s: hdr_output_metadata_property:\n", current->comm, current->pid, current->tgid, __func__);
+		pr_info("nfrap: [%s:%d:%d] %s: current id=%u\n", current->comm, current->pid, current->tgid, __func__, state->hdr_output_metadata ? state->hdr_output_metadata->base.id : 0);
+		pr_info("nfrap: [%s:%d:%d] %s: current content:\n", current->comm, current->pid, current->tgid, __func__);
+		dump_hdr_output_metadata(state->hdr_output_metadata);
+
 		ret = drm_property_replace_blob_from_id(dev,
 				&state->hdr_output_metadata,
 				val,
 				-1, sizeof(struct hdr_output_metadata), -1,
 				&replaced);
+
+		pr_info("nfrap: [%s:%d:%d] %s: new id=%llu\n", current->comm, current->pid, current->tgid, __func__, val);
+		pr_info("nfrap: [%s:%d:%d] %s: new content:\n", current->comm, current->pid, current->tgid, __func__);
+		dump_hdr_output_metadata(state->hdr_output_metadata);
 		return ret;
 	} else if (property == config->aspect_ratio_property) {
 		state->picture_aspect_ratio = val;

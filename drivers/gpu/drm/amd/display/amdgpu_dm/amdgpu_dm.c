@@ -5200,6 +5200,7 @@ static void amdgpu_dm_atomic_commit_tail(struct drm_atomic_commit *state)
 
 		hdr_changed =
 			!drm_connector_atomic_hdr_metadata_equal(old_con_state, new_con_state);
+		pr_info("nfrap: [%s:%d:%d] %s: drm_connector_atomic_hdr_metadata_equal() returned %d\n", current->comm, current->pid, current->tgid, __func__, !hdr_changed);
 
 		if (!scaling_changed && !abm_changed && !hdr_changed && !output_color_space_changed)
 			continue;
@@ -5227,6 +5228,7 @@ static void amdgpu_dm_atomic_commit_tail(struct drm_atomic_commit *state)
 		}
 
 		if (hdr_changed) {
+			pr_info("nfrap: [%s:%d:%d] %s: calling amdgpu_dm_fill_hdr_info_packet\n", current->comm, current->pid, current->tgid, __func__);
 			amdgpu_dm_fill_hdr_info_packet(new_con_state, &hdr_packet);
 			stream_update.hdr_static_metadata = &hdr_packet;
 		}
@@ -5571,6 +5573,7 @@ static int dm_update_crtc_state(struct amdgpu_display_manager *dm,
 
 		dm_new_crtc_state->abm_level = dm_new_conn_state->abm_level;
 
+		pr_info("nfrap: [%s:%d:%d] %s: calling amdgpu_dm_fill_hdr_info_packet\n", current->comm, current->pid, current->tgid, __func__);
 		ret = amdgpu_dm_fill_hdr_info_packet(drm_new_conn_state,
 					   &new_stream->hdr_static_metadata);
 		if (ret)

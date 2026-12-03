@@ -2560,6 +2560,8 @@ int amdgpu_dm_fill_hdr_info_packet(const struct drm_connector_state *state,
 	if (ret)
 		return ret;
 
+	hdmi_drm_infoframe_log(KERN_INFO, state->state->dev->dev, &frame);
+
 	len = hdmi_drm_infoframe_pack_only(&frame, buf, sizeof(buf));
 	if (len < 0)
 		return (int)len;
@@ -2596,7 +2598,7 @@ int amdgpu_dm_fill_hdr_info_packet(const struct drm_connector_state *state,
 	memcpy(&out->sb[i], &buf[4], 26);
 	out->valid = true;
 
-	print_hex_dump(KERN_DEBUG, "HDR SB:", DUMP_PREFIX_NONE, 16, 1, out->sb,
+	print_hex_dump(KERN_INFO, "HDR SB:", DUMP_PREFIX_NONE, 16, 1, out->sb,
 		       sizeof(out->sb), false);
 
 	return 0;
@@ -2655,9 +2657,12 @@ amdgpu_dm_connector_atomic_check(struct drm_connector *conn,
 		new_crtc_state->mode_changed = true;
 	}
 
-	if (!drm_connector_atomic_hdr_metadata_equal(old_con_state, new_con_state)) {
+	ret = drm_connector_atomic_hdr_metadata_equal(old_con_state, new_con_state);
+	pr_info("nfrap: [%s:%d:%d] %s: drm_connector_atomic_hdr_metadata_equal() returned %d\n", current->comm, current->pid, current->tgid, __func__, ret);
+	if (!ret) {
 		struct dc_info_packet hdr_infopacket;
 
+		pr_info("nfrap: [%s:%d:%d] %s: calling amdgpu_dm_fill_hdr_info_packet\n", current->comm, current->pid, current->tgid, __func__);
 		ret = amdgpu_dm_fill_hdr_info_packet(new_con_state, &hdr_infopacket);
 		if (ret)
 			return ret;
@@ -2680,6 +2685,7 @@ amdgpu_dm_connector_atomic_check(struct drm_connector *conn,
 		new_crtc_state->mode_changed = new_crtc_state->mode_changed ||
 			!old_con_state->hdr_output_metadata ||
 			!new_con_state->hdr_output_metadata;
+		pr_info("nfrap: [%s:%d:%d] %s: mode_changed=%d , old hdr_output_metadata=%d , new hdr_output_metadata=%d\n", current->comm, current->pid, current->tgid, __func__, !!new_crtc_state->mode_changed, !!old_con_state->hdr_output_metadata, !!new_con_state->hdr_output_metadata);
 	}
 
 	return 0;
