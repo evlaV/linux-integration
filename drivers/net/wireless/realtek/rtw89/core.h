@@ -6496,6 +6496,11 @@ struct rtw89_dtp_info {
 	bool bb_wrap_valid;
 };
 
+struct rtw89_chan_idx_code {
+	u8 center_ch;
+	u8 primary_ch;
+};
+
 struct rtw89_edcca_bak {
 	u8 a;
 	u8 p;
@@ -7830,6 +7835,7 @@ struct rtw89_dev {
 		struct rtw89_diag_bb diag;
 		struct rtw89_phy_path_diff path_diff;
 		struct rtw89_dtp_info dtp;
+		struct rtw89_chan_idx_code chan_idx_code;
 	} bbs[RTW89_PHY_NUM];
 
 	struct wiphy_delayed_work track_work;
