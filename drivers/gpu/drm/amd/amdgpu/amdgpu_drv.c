@@ -128,9 +128,10 @@
  * - 3.64.0 - Userq IP support query
  * - 3.65.0 - STEAMOS: skipped (upstream: Add userq syncobj timeline signaling support)
  * - 3.66.0 - Add AMDGPU_GEM_VA2 ioctl
+ * - 3.67.0 - Support AMDGPU_CS_NO_IMPLICIT_SYNC.
  */
 #define KMS_DRIVER_MAJOR	3
-#define KMS_DRIVER_MINOR	66
+#define KMS_DRIVER_MINOR 67
 #define KMS_DRIVER_PATCHLEVEL	0
 
 /*
