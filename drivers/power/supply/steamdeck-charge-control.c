@@ -11,9 +11,13 @@
 #include <linux/power_supply.h>
 
 #define STEAMDECK_CHCTL_NAME "steamdeck-charge-control"
+#define STEAMDECK_CHCTL_LIMIT_MIN_MA 250
+#define STEAMDECK_CHCTL_LIMIT_MAX_MA 2500
 
 #define STEAMDECK_ACPI_THRESHOLD_GET	"SFBL"
 #define STEAMDECK_ACPI_THRESHOLD_SET	"FCBL"
+#define STEAMDECK_ACPI_CHARGE_RATE_GET	"GCHR"
+#define STEAMDECK_ACPI_CHARGE_RATE_SET	"CHGR"
 
 struct steamdeck_chctl {
 	struct acpi_device *adev;
@@ -30,6 +34,12 @@ static bool steamdeck_chctl_bat_threshold_valid(unsigned long long threshold)
 	return threshold >= 10 && threshold <= 100;
 }
 
+static bool steamdeck_chctl_charge_rate_valid(unsigned long long limit)
+{
+	return limit >= STEAMDECK_CHCTL_LIMIT_MIN_MA &&
+		limit <= STEAMDECK_CHCTL_LIMIT_MAX_MA;
+}
+
 static int steamdeck_chctl_psy_ext_get_prop(struct power_supply *psy,
 					    const struct power_supply_ext *ext,
 					    void *data,
@@ -37,24 +47,38 @@ static int steamdeck_chctl_psy_ext_get_prop(struct power_supply *psy,
 					    union power_supply_propval *val)
 {
 	struct steamdeck_chctl *sd = data;
+	unsigned int scaling = 1;
 	unsigned long long acpi_val;
+	acpi_string method;
 
 	switch (psp) {
 	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
+		method = STEAMDECK_ACPI_THRESHOLD_GET;
 		break;
+	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
+		method = STEAMDECK_ACPI_CHARGE_RATE_GET;
+		/* Convert from ACPI's mA to sysfs's uA. */
+		scaling = 1000;
+		break;
+	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX:
+		val->intval = STEAMDECK_CHCTL_LIMIT_MAX_MA * 1000;
+		return 0;
 	default:
 		return -EINVAL;
 	}
 
 	if (ACPI_FAILURE(acpi_evaluate_integer(sd->adev->handle,
-					       STEAMDECK_ACPI_THRESHOLD_GET,
-					       NULL, &acpi_val)))
+					       method, NULL, &acpi_val)))
 		return -EIO;
 
-	if (steamdeck_chctl_bat_threshold_valid(acpi_val))
-		val->intval = acpi_val;
-	else
-		val->intval = 100;
+	if (psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD &&
+	    !steamdeck_chctl_bat_threshold_valid(acpi_val))
+		acpi_val = 100;
+	if (psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT &&
+		!steamdeck_chctl_charge_rate_valid(acpi_val))
+		acpi_val = STEAMDECK_CHCTL_LIMIT_MAX_MA;
+
+	val->intval = acpi_val * scaling;
 
 	return 0;
 }
@@ -66,6 +90,7 @@ steamdeck_chctl_psy_ext_set_prop(struct power_supply *psy,
 				 const union power_supply_propval *val)
 {
 	struct steamdeck_chctl *sd = data;
+	acpi_string method;
 	int acpi_val;
 
 	switch (psp) {
@@ -75,14 +100,23 @@ steamdeck_chctl_psy_ext_set_prop(struct power_supply *psy,
 		if (!steamdeck_chctl_bat_threshold_valid(acpi_val))
 			return -EINVAL;
 
+		method = STEAMDECK_ACPI_THRESHOLD_SET;
+		break;
+	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
+		if (val->intval < STEAMDECK_CHCTL_LIMIT_MIN_MA * 1000 ||
+		    val->intval > STEAMDECK_CHCTL_LIMIT_MAX_MA * 1000)
+			return -EINVAL;
+
+		/* Convert from sysfs's uA to ACPI's mA. */
+		acpi_val = DIV_ROUND_CLOSEST(val->intval, 1000);
+		method = STEAMDECK_ACPI_CHARGE_RATE_SET;
 		break;
 	default:
 		return -EINVAL;
 	}
 
 	if (ACPI_FAILURE(acpi_execute_simple_method(sd->adev->handle,
-						    STEAMDECK_ACPI_THRESHOLD_SET,
-						    acpi_val)))
+						    method, acpi_val)))
 		return -EIO;
 
 	return 0;
@@ -92,11 +126,19 @@ static int steamdeck_chctl_psy_ext_prop_is_writeable(struct power_supply *psy,
 						     const struct power_supply_ext *ext,
 						     void *data, enum power_supply_property psp)
 {
-	return true;
+	switch (psp) {
+	case POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD:
+	case POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT:
+		return true;
+	default:
+		return false;
+	}
 }
 
 static const enum power_supply_property steamdeck_chctl_psy_ext_props[] = {
 	POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD,
+	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT,
+	POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT_MAX,
 };
 
 static const struct power_supply_ext steamdeck_chctl_psy_ext = {

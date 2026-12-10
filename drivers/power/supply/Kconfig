@@ -1198,9 +1198,8 @@ config STEAMDECK_CHARGE_CONTROL
 	default MFD_STEAMDECK
 	help
 	  Enable support for battery charge control features provided
-	  by the Embedded Controller present on Steam Deck
-	  devices. Presently the only feature exposed is the mechanism to
-	  control battery charge threshold.
+	  by the Embedded Controller present on Steam Deck devices. This
+	  includes the battery charge threshold and charge-rate limit.
 
 config STEAMDECK_BOARD_POWER
 	tristate "Steam Deck EC controller board power switch"
