@@ -26259,6 +26259,7 @@ F:	drivers/extcon/extcon-steamdeck.c
 F:	drivers/hwmon/steamdeck-hwmon.c
 F:	drivers/leds/leds-steamdeck.c
 F:	drivers/mfd/steamdeck.c
+F:	drivers/power/supply/steamdeck-board-power.c
 F:	drivers/power/supply/steamdeck-charge-control.c
 
 STI AUDIO (ASoC) DRIVERS

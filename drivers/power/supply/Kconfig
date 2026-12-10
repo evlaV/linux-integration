@@ -1202,6 +1202,17 @@ config STEAMDECK_CHARGE_CONTROL
 	  devices. Presently the only feature exposed is the mechanism to
 	  control battery charge threshold.
 
+config STEAMDECK_BOARD_POWER
+	tristate "Steam Deck EC controller board power switch"
+	depends on MFD_STEAMDECK
+	default MFD_STEAMDECK
+	help
+	  Enable support for the controller board power switch provided by the
+	  Embedded Controller on Steam Deck devices. The switch is exposed through
+	  the standard power-supply load_switch interface.
+
+	  Say Y or M here to enable this support.
+
 config MACSMC_POWER
 	tristate "Apple SMC Battery and Power Driver"
 	depends on MFD_MACSMC
