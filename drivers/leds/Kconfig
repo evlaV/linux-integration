@@ -1049,6 +1049,18 @@ config LEDS_STEAMDECK
 	  This option enabled support for the status LED (next to the
 	  power button) on Steam Deck
 
+config LEDS_STEAMDECK
+	tristate "LED support for Steam Deck"
+	depends on LEDS_CLASS && MFD_STEAMDECK
+	help
+	  This option enables support for the status LED (next to the
+	  power button) on Valve Steam Deck devices. The LED brightness
+	  is controlled through the Embedded Controller (EC) firmware
+	  and is exposed as a standard LED class device.
+
+	  This driver can also be built as a module. If so, the module
+	  will be called leds-steamdeck.
+
 source "drivers/leds/blink/Kconfig"
 
 comment "Flash and Torch LED drivers"

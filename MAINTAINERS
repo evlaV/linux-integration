@@ -26256,6 +26256,7 @@ L:	linux-pm@vger.kernel.org
 S:	Supported
 F:	Documentation/hwmon/steamdeck-hwmon.rst
 F:	drivers/hwmon/steamdeck-hwmon.c
+F:	drivers/leds/leds-steamdeck.c
 F:	drivers/mfd/steamdeck.c
 
 STI AUDIO (ASoC) DRIVERS
