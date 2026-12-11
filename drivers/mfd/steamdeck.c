@@ -10,11 +10,6 @@
 #include <linux/mfd/core.h>
 #include <linux/platform_device.h>
 
-#define STEAMDECK_STA_OK			\
-	(ACPI_STA_DEVICE_ENABLED |		\
-	 ACPI_STA_DEVICE_PRESENT |		\
-	 ACPI_STA_DEVICE_FUNCTIONING)
-
 static const struct mfd_cell steamdeck_cells[] = {
 	{ .name = "steamdeck-hwmon"  },
 };
@@ -62,20 +57,7 @@ static int steamdeck_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
 	struct acpi_device *adev = ACPI_COMPANION(dev);
-	unsigned long long sta;
-	acpi_status status;
 	int ret;
-
-	status = acpi_evaluate_integer(adev->handle, "_STA", NULL, &sta);
-	if (ACPI_FAILURE(status)) {
-		dev_err(dev, "Status check failed (0x%x)\n", status);
-		return -EIO;
-	}
-
-	if ((sta & STEAMDECK_STA_OK) != STEAMDECK_STA_OK) {
-		dev_err(dev, "Device is not ready\n");
-		return -EIO;
-	}
 
 	ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
 				   steamdeck_cells, ARRAY_SIZE(steamdeck_cells),
