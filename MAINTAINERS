@@ -26926,7 +26926,6 @@ L:	linux-pm@vger.kernel.org
 S:	Supported
 F:	Documentation/ABI/testing/sysfs-driver-steamdeck
 F:	Documentation/hwmon/steamdeck-hwmon.rst
-F:	drivers/extcon/extcon-steamdeck.c
 F:	drivers/hwmon/steamdeck-hwmon.c
 F:	drivers/leds/leds-steamdeck.c
 F:	drivers/mfd/steamdeck.c

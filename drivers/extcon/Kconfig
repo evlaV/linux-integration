@@ -228,17 +228,4 @@ config EXTCON_RTK_TYPE_C
 	  The DHC (Digital Home Hub) RTD series SoC contains a type c module.
 	  This driver will detect the status of the type-c port.
 
-config EXTCON_STEAMDECK
-	tristate "Steam Deck extcon support"
-	depends on MFD_STEAMDECK
-	help
-	  Say Y here to enable support for USB Type-C cable detection
-	  (plug/unplug) and data-role notifications on Valve Steam Deck
-	  devices. The port status is reported by the Embedded
-	  Controller (EC) firmware through ACPI notifications and
-	  exposed as the USB host cable state of an extcon device.
-
-	  This driver can also be built as a module. If so, the module
-	  will be called extcon-steamdeck.
-
 endif
