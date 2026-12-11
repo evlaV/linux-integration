@@ -2598,21 +2598,24 @@ config MFD_MAX7360
 	  of the device.
 
 config MFD_STEAMDECK
-	tristate "Valve Steam Deck"
+	tristate "Valve Steam Deck and Steam Machine"
 	select MFD_CORE
 	depends on ACPI
 	depends on X86_64 || COMPILE_TEST
 	help
 	  This driver registers MFD cells for the VLV0100 ACPI device
 	  exposed by the Embedded Controller (EC) firmware on Valve
-	  Steam Deck devices. The cells provide hardware monitoring,
-	  status LED control, USB Type-C extcon notifications and
-	  battery charge control through their respective subsystems.
+	  Steam Deck and Steam Machine devices. The cells provide
+	  hardware monitoring, status LED control, USB Type-C extcon
+	  notifications, battery charge control and the built-in
+	  controller power switch through their respective subsystems.
+	  Which cells are registered depends on the model and firmware.
 
 	  This driver can also be built as a module. If so, the module
 	  will be called steamdeck.
 
-	  Say N here, unless you are running on Steam Deck hardware.
+	  Say N here, unless you are running on Steam Deck or Steam
+	  Machine hardware.
 
 endmenu
 endif
