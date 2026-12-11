@@ -12,6 +12,12 @@
 
 #define DRV_NAME "steamdeck-board-power"
 
+/*
+ * SCBP switches power to the built-in controller hardware: the controller
+ * board on the Steam Deck, the Steam Controller dongle on the Steam Machine.
+ */
+#define PSY_NAME "aux-board-power"
+
 #define STEAMDECK_ACPI_BOARD_POWER	"SCBP"
 
 struct steamdeck_board_power {
@@ -92,7 +98,7 @@ static const enum power_supply_property steamdeck_board_power_properties[] = {
 };
 
 static const struct power_supply_desc steamdeck_board_power_desc = {
-	.name = DRV_NAME,
+	.name = PSY_NAME,
 	.type = POWER_SUPPLY_TYPE_UNKNOWN,
 	.load_switches = BIT(POWER_SUPPLY_LOAD_SWITCH_UNKNOWN) |
 			 BIT(POWER_SUPPLY_LOAD_SWITCH_ON) |
