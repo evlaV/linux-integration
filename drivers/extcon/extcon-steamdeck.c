@@ -153,7 +153,6 @@ static int steamdeck_extcon_probe(struct platform_device *pdev)
 					     dev);
 	if (ACPI_FAILURE(status)) {
 		dev_err(dev, "Error installing ACPI notify handler\n");
-		devm_extcon_dev_unregister(dev, sd->edev);
 		return -EIO;
 	}
 
