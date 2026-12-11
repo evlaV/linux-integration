@@ -17,22 +17,26 @@
 
 static const struct mfd_cell steamdeck_cells[] = {
 	{ .name = "steamdeck-hwmon"  },
-	{ .name = "steamdeck-leds"   },
 	{ .name = "steamdeck-charge-control" },
 	{ .name = "steamdeck-board-power" },
 };
 
-static const struct mfd_cell steamdeck_extcon_cell = {
-	.name = "steamdeck-extcon",
+/*
+ * Cells that only apply to the Steam Deck handhelds:
+ *
+ * - The status LED next to the power button. The Steam Machine's lights are
+ *   an RGB LED array with a driver of their own, not the EC status LED.
+ *
+ * - USB Type-C status changes, reported by the EC through query event 0x9C,
+ *   which notifies VLV0100 (0x80). They are only needed to switch the port's
+ *   USB data role, and the Steam Machine can't function as a USB gadget.
+ */
+static const struct mfd_cell steamdeck_handheld_cells[] = {
+	{ .name = "steamdeck-leds"   },
+	{ .name = "steamdeck-extcon" },
 };
 
-/*
- * USB Type-C status changes are reported by the EC through query event
- * 0x9C, which notifies VLV0100 (0x80). They are only needed to switch the
- * port's USB data role, and the Steam Machine can't function as a USB
- * gadget, so there is no extcon device to register there.
- */
-static const struct dmi_system_id steamdeck_no_extcon_dmi_table[] = {
+static const struct dmi_system_id steamdeck_not_handheld_dmi_table[] = {
 	{
 		/* Valve Steam Machine */
 		.matches = {
@@ -68,11 +72,13 @@ static int steamdeck_probe(struct platform_device *pdev)
 	if (ret)
 		return ret;
 
-	if (dmi_check_system(steamdeck_no_extcon_dmi_table))
+	if (dmi_check_system(steamdeck_not_handheld_dmi_table))
 		return 0;
 
 	return devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
-				    &steamdeck_extcon_cell, 1, NULL, 0, NULL);
+				    steamdeck_handheld_cells,
+				    ARRAY_SIZE(steamdeck_handheld_cells),
+				    NULL, 0, NULL);
 }
 
 static const struct acpi_device_id steamdeck_device_ids[] = {
