@@ -75,7 +75,7 @@ static int steamdeck_chctl_psy_ext_get_prop(struct power_supply *psy,
 	    !steamdeck_chctl_bat_threshold_valid(acpi_val))
 		acpi_val = 100;
 	if (psp == POWER_SUPPLY_PROP_CHARGE_CONTROL_LIMIT &&
-		!steamdeck_chctl_charge_rate_valid(acpi_val))
+	    !steamdeck_chctl_charge_rate_valid(acpi_val))
 		acpi_val = STEAMDECK_CHCTL_LIMIT_MAX_MA;
 
 	val->intval = acpi_val * scaling;
