@@ -38,10 +38,12 @@ Sysfs entries
 
 ======================= =======================================================
 curr1_input             PD contract current in mA (read-only). ACPI
-                        method PDAM.
+                        method PDAM. Not present on the Steam Machine,
+                        which is not powered over USB PD.
 curr1_label             "PD Contract Current"
 in0_input               PD contract voltage in mV (read-only). ACPI
-                        method PDVL.
+                        method PDVL. Not present on the Steam Machine,
+                        which is not powered over USB PD.
 in0_label               "PD Contract Voltage"
 temp1_input             Battery temperature in millidegrees Celsius
                         (read-only). ACPI method BATT. Only present

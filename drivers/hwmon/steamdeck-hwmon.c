@@ -6,6 +6,7 @@
  */
 
 #include <linux/acpi.h>
+#include <linux/dmi.h>
 #include <linux/hwmon.h>
 #include <linux/platform_device.h>
 
@@ -22,6 +23,22 @@
 struct steamdeck_hwmon {
 	struct acpi_device *adev;
 	bool has_battery_temp;
+	bool has_pd_contract;
+};
+
+/*
+ * The Steam Machine is not powered over USB Type-C PD, so it never has a PD
+ * contract to report: PDVL and PDAM exist in its firmware but always read 0.
+ */
+static const struct dmi_system_id steamdeck_hwmon_no_pd_dmi_table[] = {
+	{
+		/* Valve Steam Machine */
+		.matches = {
+			DMI_EXACT_MATCH(DMI_SYS_VENDOR, "Valve"),
+			DMI_EXACT_MATCH(DMI_PRODUCT_NAME, "Fremont"),
+		},
+	},
+	{ }
 };
 
 static long
@@ -166,6 +183,9 @@ steamdeck_hwmon_is_visible(const void *data, enum hwmon_sensor_types type,
 	if (type == hwmon_temp && !sd->has_battery_temp)
 		return 0;
 
+	if ((type == hwmon_in || type == hwmon_curr) && !sd->has_pd_contract)
+		return 0;
+
 	if (type == hwmon_fan &&
 	    attr == hwmon_fan_target)
 		return 0644;
@@ -211,6 +231,7 @@ static int steamdeck_hwmon_probe(struct platform_device *pdev)
 	sd->adev = ACPI_COMPANION(dev->parent);
 	sd->has_battery_temp = acpi_has_method(sd->adev->handle,
 					       STEAMDECK_ACPI_BATTERY_TEMP);
+	sd->has_pd_contract = !dmi_check_system(steamdeck_hwmon_no_pd_dmi_table);
 
 	hwmon = devm_hwmon_device_register_with_info(dev,
 						     "steamdeck_hwmon",
