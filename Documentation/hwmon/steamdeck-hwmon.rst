@@ -44,7 +44,9 @@ in0_input               PD contract voltage in mV (read-only). ACPI
                         method PDVL.
 in0_label               "PD Contract Voltage"
 temp1_input             Battery temperature in millidegrees Celsius
-                        (read-only). ACPI method BATT.
+                        (read-only). ACPI method BATT. Only present
+                        when the firmware provides BATT, so not on
+                        models without a battery.
 temp1_label             "Battery Temp"
 fan1_input              Fan speed in RPM (read-only). ACPI method FANR.
 fan1_label              "System Fan"

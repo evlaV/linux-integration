@@ -21,6 +21,7 @@
 
 struct steamdeck_hwmon {
 	struct acpi_device *adev;
+	bool has_battery_temp;
 };
 
 static long
@@ -159,6 +160,12 @@ static umode_t
 steamdeck_hwmon_is_visible(const void *data, enum hwmon_sensor_types type,
 			   u32 attr, int channel)
 {
+	const struct steamdeck_hwmon *sd = data;
+
+	/* Models without a battery, like the Steam Machine, have no BATT */
+	if (type == hwmon_temp && !sd->has_battery_temp)
+		return 0;
+
 	if (type == hwmon_fan &&
 	    attr == hwmon_fan_target)
 		return 0644;
@@ -202,6 +209,9 @@ static int steamdeck_hwmon_probe(struct platform_device *pdev)
 		return -ENOMEM;
 
 	sd->adev = ACPI_COMPANION(dev->parent);
+	sd->has_battery_temp = acpi_has_method(sd->adev->handle,
+					       STEAMDECK_ACPI_BATTERY_TEMP);
+
 	hwmon = devm_hwmon_device_register_with_info(dev,
 						     "steamdeck_hwmon",
 						     sd,
