@@ -17,7 +17,15 @@
 
 static const struct mfd_cell steamdeck_cells[] = {
 	{ .name = "steamdeck-hwmon"  },
-	{ .name = "steamdeck-board-power" },
+};
+
+/*
+ * SCBP switches power to the built-in controller hardware: the controller
+ * board on the Steam Deck, the Steam Controller dongle on the Steam Machine.
+ * Not every firmware implements it, so only register the cell when it does.
+ */
+static const struct mfd_cell steamdeck_board_power_cell = {
+	.name = "steamdeck-board-power",
 };
 
 /*
@@ -74,6 +82,14 @@ static int steamdeck_probe(struct platform_device *pdev)
 				   NULL, 0, NULL);
 	if (ret)
 		return ret;
+
+	if (acpi_has_method(adev->handle, "SCBP")) {
+		ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
+					   &steamdeck_board_power_cell, 1,
+					   NULL, 0, NULL);
+		if (ret)
+			return ret;
+	}
 
 	if (dmi_check_system(steamdeck_not_handheld_dmi_table))
 		return 0;
