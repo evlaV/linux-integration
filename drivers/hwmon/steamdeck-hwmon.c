@@ -209,7 +209,7 @@ static int steamdeck_hwmon_probe(struct platform_device *pdev)
 						     NULL);
 	if (IS_ERR(hwmon))
 		return dev_err_probe(dev, PTR_ERR(hwmon),
-							 "Failed to register HWMON device\n");
+				     "Failed to register HWMON device\n");
 
 	return 0;
 }
