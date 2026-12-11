@@ -26929,6 +26929,7 @@ F:	Documentation/hwmon/steamdeck-hwmon.rst
 F:	drivers/hwmon/steamdeck-hwmon.c
 F:	drivers/leds/leds-steamdeck.c
 F:	drivers/mfd/steamdeck.c
+F:	drivers/platform/x86/steamdeck-usb-role.c
 F:	drivers/power/supply/steamdeck-board-power.c
 F:	drivers/power/supply/steamdeck-charge-control.c
 

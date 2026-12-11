@@ -166,3 +166,6 @@ obj-$(CONFIG_SEL3350_PLATFORM)		+= sel3350-platform.o
 
 # OneXPlayer
 obj-$(CONFIG_OXP_EC)			+= oxpec.o
+
+# Valve Steam Deck
+obj-$(CONFIG_STEAMDECK_USB_ROLE)	+= steamdeck-usb-role.o
