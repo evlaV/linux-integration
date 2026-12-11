@@ -17,7 +17,6 @@
 
 static const struct mfd_cell steamdeck_cells[] = {
 	{ .name = "steamdeck-hwmon"  },
-	{ .name = "steamdeck-charge-control" },
 	{ .name = "steamdeck-board-power" },
 };
 
@@ -30,10 +29,14 @@ static const struct mfd_cell steamdeck_cells[] = {
  * - USB Type-C status changes, reported by the EC through query event 0x9C,
  *   which notifies VLV0100 (0x80). They are only needed to switch the port's
  *   USB data role, and the Steam Machine can't function as a USB gadget.
+ *
+ * - Battery charge control (end threshold and charge-rate limit). The Steam
+ *   Machine has no battery.
  */
 static const struct mfd_cell steamdeck_handheld_cells[] = {
 	{ .name = "steamdeck-leds"   },
 	{ .name = "steamdeck-extcon" },
+	{ .name = "steamdeck-charge-control" },
 };
 
 static const struct dmi_system_id steamdeck_not_handheld_dmi_table[] = {
