@@ -40,9 +40,9 @@ Sysfs entries
 curr1_input             PD contract current in mA (read-only). ACPI
                         method PDAM.
 curr1_label             "PD Contract Current"
-in1_input               PD contract voltage in mV (read-only). ACPI
+in0_input               PD contract voltage in mV (read-only). ACPI
                         method PDVL.
-in1_label               "PD Contract Voltage"
+in0_label               "PD Contract Voltage"
 temp1_input             Battery temperature in millidegrees Celsius
                         (read-only). ACPI method BATT.
 temp1_label             "Battery Temp"
