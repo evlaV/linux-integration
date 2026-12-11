@@ -6,6 +6,7 @@
  */
 
 #include <linux/acpi.h>
+#include <linux/dmi.h>
 #include <linux/mfd/core.h>
 #include <linux/platform_device.h>
 
@@ -17,9 +18,29 @@
 static const struct mfd_cell steamdeck_cells[] = {
 	{ .name = "steamdeck-hwmon"  },
 	{ .name = "steamdeck-leds"   },
-	{ .name = "steamdeck-extcon" },
 	{ .name = "steamdeck-charge-control" },
 	{ .name = "steamdeck-board-power" },
+};
+
+static const struct mfd_cell steamdeck_extcon_cell = {
+	.name = "steamdeck-extcon",
+};
+
+/*
+ * USB Type-C status changes are reported by the EC through query event
+ * 0x9C, which notifies VLV0100 (0x80). They are only needed to switch the
+ * port's USB data role, and the Steam Machine can't function as a USB
+ * gadget, so there is no extcon device to register there.
+ */
+static const struct dmi_system_id steamdeck_no_extcon_dmi_table[] = {
+	{
+		/* Valve Steam Machine */
+		.matches = {
+			DMI_EXACT_MATCH(DMI_SYS_VENDOR, "Valve"),
+			DMI_EXACT_MATCH(DMI_PRODUCT_NAME, "Fremont"),
+		},
+	},
+	{ }
 };
 
 static int steamdeck_probe(struct platform_device *pdev)
@@ -28,6 +49,7 @@ static int steamdeck_probe(struct platform_device *pdev)
 	struct acpi_device *adev = ACPI_COMPANION(dev);
 	unsigned long long sta;
 	acpi_status status;
+	int ret;
 
 	status = acpi_evaluate_integer(adev->handle, "_STA", NULL, &sta);
 	if (ACPI_FAILURE(status)) {
@@ -40,9 +62,17 @@ static int steamdeck_probe(struct platform_device *pdev)
 		return -EIO;
 	}
 
+	ret = devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
+				   steamdeck_cells, ARRAY_SIZE(steamdeck_cells),
+				   NULL, 0, NULL);
+	if (ret)
+		return ret;
+
+	if (dmi_check_system(steamdeck_no_extcon_dmi_table))
+		return 0;
+
 	return devm_mfd_add_devices(dev, PLATFORM_DEVID_NONE,
-				    steamdeck_cells, ARRAY_SIZE(steamdeck_cells),
-				    NULL, 0, NULL);
+				    &steamdeck_extcon_cell, 1, NULL, 0, NULL);
 }
 
 static const struct acpi_device_id steamdeck_device_ids[] = {
