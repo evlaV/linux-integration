@@ -56,7 +56,10 @@ fan1_target             Fan target speed in RPM (read/write). Reads use
                         ACPI method FSSR, writes use FANS. Written
                         values are clamped to the range [0, 7300],
                         where 7300 RPM is the maximum fan speed
-                        supported by the EC firmware.
+                        supported by the EC firmware. Writing 0 does
+                        not request 0 RPM, it hands fan control back to
+                        the EC firmware. Reads return 0 until a new
+                        target is written.
 fan1_fault              Fan fault indicator (read-only). ACPI method
                         FANC reports 0 on abnormal fan operation, which
                         this attribute reports as 1.
