@@ -163,8 +163,8 @@ static int steamdeck_chctl_add_battery(struct power_supply *battery,
 	}
 
 	err = power_supply_register_extension(battery,
-					       &steamdeck_chctl_psy_ext,
-					       dev, sd);
+					      &steamdeck_chctl_psy_ext,
+					      dev, sd);
 	if (!err)
 		sd->hooked_battery = battery;
 
