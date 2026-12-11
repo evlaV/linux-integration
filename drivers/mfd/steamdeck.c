@@ -38,7 +38,7 @@ static const struct mfd_cell steamdeck_board_power_cell = {
  */
 static const struct mfd_cell steamdeck_handheld_cells[] = {
 	{ .name = "steamdeck-leds"   },
-	{ .name = "steamdeck-extcon" },
+	{ .name = "steamdeck-usb-role" },
 	{ .name = "steamdeck-charge-control" },
 };
 

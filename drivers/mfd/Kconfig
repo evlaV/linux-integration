@@ -2606,8 +2606,8 @@ config MFD_STEAMDECK
 	  This driver registers MFD cells for the VLV0100 ACPI device
 	  exposed by the Embedded Controller (EC) firmware on Valve
 	  Steam Deck and Steam Machine devices. The cells provide
-	  hardware monitoring, status LED control, USB Type-C extcon
-	  notifications, battery charge control and the built-in
+	  hardware monitoring, status LED control, USB data role
+	  switching, battery charge control and the built-in
 	  controller power switch through their respective subsystems.
 	  Which cells are registered depends on the model and firmware.
 
