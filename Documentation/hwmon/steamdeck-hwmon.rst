@@ -6,6 +6,7 @@ Kernel driver steamdeck-hwmon
 Supported hardware:
 
   * Valve Steam Deck
+  * Valve Steam Machine
 
     Prefix: 'steamdeck_hwmon'
 
@@ -21,13 +22,15 @@ Description
 -----------
 
 This driver exposes the hardware monitoring features provided by the EC
-firmware on Valve Steam Deck devices. It is a child driver of the
-steamdeck MFD core driver and reads all values through ACPI methods.
+firmware on Valve Steam Deck and Steam Machine devices. It is a child
+driver of the steamdeck MFD core driver and reads all values through ACPI
+methods.
 
 The current and voltage channels are negotiated as part of the USB Power
 Delivery (PD) contract with the attached power source, so their values change
 with PD renegotiation and do not necessarily reflect the instantaneous
-electrical measurements.
+electrical measurements. The Steam Machine is not powered over USB PD and does
+not expose these channels, nor the battery temperature channel.
 
 The fan speed can be controlled by writing a target speed to
 fan1_target. Setting a target that is too low may cause the device to
