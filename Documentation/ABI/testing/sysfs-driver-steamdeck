@@ -1,0 +1,10 @@
+What:		/sys/bus/platform/devices/VLV0100:00/mura
+Date:		December 2026
+KernelVersion:	7.5
+Contact:	Andrey Smirnov <andrew.smirnov@gmail.com>
+Description:
+		(RO, root only) The display's factory mura correction data on
+		the Steam Deck OLED, as stored in the BIOS flash. The file is
+		only present when the firmware describes the data as a memory
+		resource (_CRS) of the VLV0100 device; its size is the size of
+		that resource (2 MiB on current firmware).
