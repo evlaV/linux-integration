@@ -225,6 +225,35 @@ static const struct rtw89_rrsr_cfgs rtw8922d_rrsr_cfgs = {
 	.rsc = {R_BE_PTCL_RRSR1, B_BE_RSC_MASK, 2},
 };
 
+static const struct rtw89_reg_def rtw8922d_nhm_th[RTW89_NHM_TH_NUM] = {
+	{R_NHM_CFG_BE4, B_NHM_TH0_MSK},
+	{R_NHM_TH1_BE4, B_NHM_TH1_MSK},
+	{R_NHM_TH1_BE4, B_NHM_TH2_MSK},
+	{R_NHM_TH1_BE4, B_NHM_TH3_MSK},
+	{R_NHM_TH1_BE4, B_NHM_TH4_MSK},
+	{R_NHM_TH5_BE4, B_NHM_TH5_MSK},
+	{R_NHM_TH5_BE4, B_NHM_TH6_MSK},
+	{R_NHM_TH5_BE4, B_NHM_TH7_MSK},
+	{R_NHM_TH5_BE4, B_NHM_TH8_MSK},
+	{R_NHM_TH9_BE4, B_NHM_TH9_MSK},
+	{R_NHM_TH9_BE4, B_NHM_TH10_MSK},
+};
+
+static const struct rtw89_reg_def rtw8922d_nhm_rpt[RTW89_NHM_RPT_NUM] = {
+	{R_NHM_CNT0_BE4, B_NHM_CNT0_MSK},
+	{R_NHM_CNT0_BE4, B_NHM_CNT1_MSK},
+	{R_NHM_CNT2_BE4, B_NHM_CNT2_MSK},
+	{R_NHM_CNT2_BE4, B_NHM_CNT3_MSK},
+	{R_NHM_CNT4_BE4, B_NHM_CNT4_MSK},
+	{R_NHM_CNT4_BE4, B_NHM_CNT5_MSK},
+	{R_NHM_CNT6_BE4, B_NHM_CNT6_MSK},
+	{R_NHM_CNT6_BE4, B_NHM_CNT7_MSK},
+	{R_NHM_CNT8_BE4, B_NHM_CNT8_MSK},
+	{R_NHM_CNT8_BE4, B_NHM_CNT9_MSK},
+	{R_NHM_CNT10_BE4, B_NHM_CNT10_MSK},
+	{R_NHM_CNT10_BE4, B_NHM_CNT11_MSK},
+};
+
 static const struct rtw89_rfkill_regs rtw8922d_rfkill_regs = {
 	.pinmux = {R_BE_GPIO8_15_FUNC_SEL,
 		   B_BE_PINMUX_GPIO9_FUNC_SEL_MASK,
@@ -1828,23 +1857,23 @@ static void rtw8922d_path_diff_update(struct rtw89_dev *rtwdev,
 	else
 		ewma_path_diff_add(&bb->path_diff.avg, bb->path_diff.raw);
 
-	rtw89_phy_write32_mask(rtwdev, R_CL_MODE_TRIG_BE4, B_CL_MODE_TRIG_BE4, 1);
-	rtw89_phy_write32_mask(rtwdev, R_CL_MODE_TRIG_BE4, B_CL_MODE_TRIG_BE4, 0);
+	rtw89_phy_write32_idx(rtwdev, R_CL_MODE_TRIG_BE4, B_CL_MODE_TRIG_BE4, 1, phy_idx);
+	rtw89_phy_write32_idx(rtwdev, R_CL_MODE_TRIG_BE4, B_CL_MODE_TRIG_BE4, 0, phy_idx);
 
 	bf_smo_lmt = ewma_path_diff_read(&bb->path_diff.avg) < BF_SMOOTH_TH;
 	bb->path_diff.bf_smo_en = !bf_smo_lmt;
 
-	rtw89_phy_write32_mask(rtwdev, R_BF_SMO_PDP_LMT_EHT_BE4,
-			       B_BF_SMO_PDP_LMT_EHT_BE4, bf_smo_lmt);
-	rtw89_phy_write32_mask(rtwdev, R_BF_SMO_PDP_LMT_HE_BE4,
-			       B_BF_SMO_PDP_LMT_HE_BE4, bf_smo_lmt);
-	rtw89_phy_write32_mask(rtwdev, R_BF_SMO_PDP_LMT_VHT_BE4,
-			       B_BF_SMO_PDP_LMT_VHT_BE4, bf_smo_lmt);
+	rtw89_phy_write32_idx(rtwdev, R_BF_SMO_PDP_LMT_EHT_BE4,
+			      B_BF_SMO_PDP_LMT_EHT_BE4, bf_smo_lmt, phy_idx);
+	rtw89_phy_write32_idx(rtwdev, R_BF_SMO_PDP_LMT_HE_BE4,
+			      B_BF_SMO_PDP_LMT_HE_BE4, bf_smo_lmt, phy_idx);
+	rtw89_phy_write32_idx(rtwdev, R_BF_SMO_PDP_LMT_VHT_BE4,
+			      B_BF_SMO_PDP_LMT_VHT_BE4, bf_smo_lmt, phy_idx);
 
-	rtw89_phy_write32_mask(rtwdev, R_OS_TRIG_BY_SW_BE4,
-			       B_OS_TRIG_BY_SW_BE4, !bf_smo_lmt);
-	rtw89_phy_write32_mask(rtwdev, R_OS_TRIG_SOURCE_BE4,
-			       B_OS_TRIG_SOURCE_BE4, !bf_smo_lmt);
+	rtw89_phy_write32_idx(rtwdev, R_OS_TRIG_BY_SW_BE4,
+			      B_OS_TRIG_BY_SW_BE4, !bf_smo_lmt, phy_idx);
+	rtw89_phy_write32_idx(rtwdev, R_OS_TRIG_SOURCE_BE4,
+			      B_OS_TRIG_SOURCE_BE4, !bf_smo_lmt, phy_idx);
 
 	rtw89_entity_get_conf(rtwdev, &conf);
 	chan = conf.chans[phy_idx];
@@ -1853,8 +1882,8 @@ static void rtw8922d_path_diff_update(struct rtw89_dev *rtwdev,
 			sel_tone = he_eht_sel_tone[chan->band_width];
 		else if (bb->path_diff.link_mode == 1)
 			sel_tone = vht_sel_tone[chan->band_width];
-		rtw89_phy_write32_mask(rtwdev, R_SELECTED_TONE_IDX_BE4,
-				       B_SELECTED_TONE_IDX_BE4, sel_tone);
+		rtw89_phy_write32_idx(rtwdev, R_SELECTED_TONE_IDX_BE4,
+				      B_SELECTED_TONE_IDX_BE4, sel_tone, phy_idx);
 	}
 
 	rtw89_debug(rtwdev, RTW89_DBG_PHY_TRACK,
@@ -3697,6 +3726,7 @@ static const struct rtw89_chip_ops rtw8922d_chip_ops = {
 	.rfk_band_changed	= rtw8922d_rfk_band_changed,
 	.rfk_scan		= rtw8922d_rfk_scan,
 	.rfk_track		= rtw8922d_rfk_track,
+	.lck_check		= NULL,
 	.power_trim		= rtw8922d_power_trim,
 	.set_txpwr		= rtw8922d_set_txpwr,
 	.set_txpwr_ctrl		= rtw8922d_set_txpwr_ctrl,
@@ -3780,6 +3810,7 @@ const struct rtw89_chip_info rtw8922d_chip_info = {
 	.wde_qempty_mgq_grpsel	= 8,
 	.rf_base_addr		= {0x3e000, 0x3f000},
 	.thermal_th		= {0xac, 0xb4},
+	.dtp_thermal_th		= 0xa2,
 	.pwr_on_seq		= NULL,
 	.pwr_off_seq		= NULL,
 	.bb_table		= NULL,
@@ -3819,6 +3850,7 @@ const struct rtw89_chip_info rtw8922d_chip_info = {
 	.rx_freq_from_ie	= false,
 	.hw_sec_hdr		= true,
 	.hw_mgmt_tx_encrypt	= true,
+	.hw_bip_tx_encrypt	= true,
 	.hw_tkip_crypto		= true,
 	.hw_mlo_bmc_crypto	= true,
 	.rf_path_num		= 2,
@@ -3882,8 +3914,8 @@ const struct rtw89_chip_info rtw8922d_chip_info = {
 	.cfo_hw_comp            = true,
 	.dcfo_comp		= NULL,
 	.dcfo_comp_sft		= 0,
-	.nhm_report		= NULL,
-	.nhm_th			= NULL,
+	.nhm_report		= &rtw8922d_nhm_rpt,
+	.nhm_th			= &rtw8922d_nhm_th,
 	.imr_info		= NULL,
 	.imr_dmac_table		= &rtw8922d_imr_dmac_table,
 	.imr_cmac_table		= &rtw8922d_imr_cmac_table,
