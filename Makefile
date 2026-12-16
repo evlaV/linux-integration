@@ -2,7 +2,7 @@
 VERSION = 7
 PATCHLEVEL = 2
 SUBLEVEL = 15
-EXTRAVERSION = -valve1-nofrl2
+EXTRAVERSION = -valve-stable3.9-3
 NAME = Baby Opossum Posse
 
 # *DOCUMENTATION*
