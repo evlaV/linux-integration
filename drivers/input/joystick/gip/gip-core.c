@@ -572,30 +572,35 @@ static int gip_send_raw_message(struct gip_attachment *attachment,
 
 	if (num_bytes > reduced_mtu ||
 		(flags & (GIP_FLAG_ACME | GIP_FLAG_FRAGMENT)) == GIP_FLAG_ACME) {
-		for (i = 0; i < MAX_OUT_FRAGMENTS; i++) {
-			if (attachment->out_fragments[i].active)
-				continue;
-
-			fragment = &attachment->out_fragments[i];
-			break;
-		}
+		if (num_bytes <= reduced_mtu)
+			fragment = gip_find_fragment(attachment, message_type, flags, seq, true);
 
 		if (!fragment) {
-			gip_err(attachment, "Fragmented message queue is full; dropping message\n");
-			return -EALREADY;
-		}
+			for (i = 0; i < MAX_OUT_FRAGMENTS; i++) {
+				if (attachment->out_fragments[i].active)
+					continue;
 
-		fragment->data = kzalloc(num_bytes, GFP_KERNEL);
-		if (!fragment->data)
-			return -ENOMEM;
-		fragment->active = true;
-		fragment->message = message_type;
-		fragment->flags = flags & GIP_FLAG_SYSTEM;
-		fragment->seq = seq;
-		fragment->total_length = num_bytes;
-		fragment->fragment_offset = 0;
-		memcpy(fragment->data, bytes, num_bytes);
-		bytes = fragment->data;
+				fragment = &attachment->out_fragments[i];
+				break;
+			}
+
+			if (!fragment) {
+				gip_err(attachment,
+					"Fragmented message queue is full; dropping message\n");
+				return -EALREADY;
+			}
+
+			fragment->data = kzalloc(num_bytes, GFP_KERNEL);
+			if (!fragment->data)
+				return -ENOMEM;
+			fragment->active = true;
+			fragment->message = message_type;
+			fragment->flags = flags & GIP_FLAG_SYSTEM;
+			fragment->seq = seq;
+			fragment->total_length = num_bytes;
+			fragment->fragment_offset = 0;
+			memcpy(fragment->data, bytes, num_bytes);
+		}
 
 		if (num_bytes > reduced_mtu) {
 			gip_dbg(attachment, "Starting new reliable message: %02x%02x%02x, total length %u\n",
@@ -1426,7 +1431,7 @@ static int gip_guide_led_probe(struct gip_attachment *attachment, struct device 
 
 		cdev->brightness = 51;
 		cdev->max_brightness = 255;
-		cdev->flags = LED_CORE_SUSPENDRESUME | LED_RETAIN_AT_SHUTDOWN;
+		cdev->flags = LED_RETAIN_AT_SHUTDOWN;
 		cdev->brightness_set_blocking = gip_guide_color_led_set;
 		cdev->name = devm_kasprintf(dev, GFP_KERNEL,
 			"%s:rgb:power", dev_name(dev));
@@ -1444,7 +1449,7 @@ static int gip_guide_led_probe(struct gip_attachment *attachment, struct device 
 
 		cdev->max_brightness = GIP_LED_GUIDE_MAX_BRIGHTNESS;
 		cdev->brightness = GIP_LED_GUIDE_INIT_BRIGHTNESS;
-		cdev->flags = LED_CORE_SUSPENDRESUME | LED_RETAIN_AT_SHUTDOWN;
+		cdev->flags = LED_RETAIN_AT_SHUTDOWN;
 		cdev->brightness_set_blocking = gip_guide_led_set;
 		cdev->name = devm_kasprintf(dev, GFP_KERNEL,
 			"%s:white:power", dev_name(dev));
