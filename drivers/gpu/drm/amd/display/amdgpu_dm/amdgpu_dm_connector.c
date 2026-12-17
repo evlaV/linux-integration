@@ -3737,7 +3737,9 @@ void amdgpu_dm_update_freesync_caps(struct drm_connector *connector,
 	struct dc_sink *sink;
 	struct amdgpu_device *adev = drm_to_adev(connector->dev);
 	struct amdgpu_hdmi_vsdb_info vsdb_info = {0};
-	const struct edid *edid;
+	const struct edid *edid = NULL;
+	int prev_min_vfreq = amdgpu_dm_connector->min_vfreq;
+	int prev_max_vfreq = amdgpu_dm_connector->max_vfreq;
 	bool freesync_capable = false;
 	enum adaptive_sync_type as_type = ADAPTIVE_SYNC_TYPE_NONE;
 
@@ -3922,8 +3924,25 @@ void amdgpu_dm_update_freesync_caps(struct drm_connector *connector,
 	}
 
 update:
-	if (dm_con_state)
-		dm_con_state->freesync_capable = freesync_capable;
+    /* Preserve VRR capability across transient incomplete EDID reads. */
+	if (dm_con_state) {
+		bool connected = amdgpu_dm_connector->dc_link &&
+				 amdgpu_dm_connector->dc_link->local_sink;
+		bool authoritative = drm_edid && edid && edid->extensions;
+
+		if (!freesync_capable && dm_con_state->freesync_capable &&
+		    connected && !authoritative) {
+			drm_dbg_driver(adev_to_drm(adev),
+				       "VRR: preserving capability for connector=%d:%s range=%d-%d\n",
+				       connector->base.id, connector->name,
+				       prev_min_vfreq, prev_max_vfreq);
+			amdgpu_dm_connector->min_vfreq = prev_min_vfreq;
+			amdgpu_dm_connector->max_vfreq = prev_max_vfreq;
+			freesync_capable = true;
+		} else {
+			dm_con_state->freesync_capable = freesync_capable;
+		}
+	}
 
 	drm_dbg_driver(adev_to_drm(adev),
 		       "VRR: caps result: freesync_capable=%d min_vfreq=%d max_vfreq=%d\n",
